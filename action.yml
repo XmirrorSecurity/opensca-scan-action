@@ -18,15 +18,28 @@ inputs:
     description: "Whether to upload the log and reports to the repository"
     required: false
     default: "false"
+  version:
+    description: "OpenSCA-cli release to install. A tag such as v3.0.12, or latest for the newest GitHub release. Defaults to a pinned release."
+    required: false
+    default: "v3.0.12"
 runs:
   using: "composite"
   steps:
     - name: Execute OpenSCA Scan
       shell: bash
+      env:
+        OPENSCA_VERSION: ${{ inputs.version }}
+        OPENSCA_TOKEN: ${{ inputs.token }}
+        OPENSCA_PROJ: ${{ inputs.proj }}
+        OPENSCA_OUT: ${{ inputs.out }}
       run: |
-        curl -sSL https://raw.githubusercontent.com/XmirrorSecurity/OpenSCA-cli/master/scripts/install.sh | bash
-        export PATH=$PATH:/home/runner/.config/opensca-cli
-        opensca-cli -path . -token ${{ inputs.token }} -proj "${{ inputs.proj }}" -out outputs/results.sarif,${{ inputs.out }}
+        set -euo pipefail
+        bin="$(bash "${GITHUB_ACTION_PATH}/scripts/install-opensca.sh")"
+        out_list="outputs/results.sarif"
+        if [[ -n "${OPENSCA_OUT:-}" ]]; then
+          out_list="${out_list},${OPENSCA_OUT}"
+        fi
+        "${bin}" -path . -token "${OPENSCA_TOKEN:-}" -proj "${OPENSCA_PROJ:-}" -out "${out_list}"
     - name: "Upload artifacts"
       uses: "actions/upload-artifact@v4"
       if: ${{ inputs.need-artifact }} == "true"
@@ -39,4 +52,4 @@ runs:
     - name: "Upload results to repository"
       uses: "github/codeql-action/upload-sarif@v3"
       with:
-          sarif_file: outputs/results.sarif
+        sarif_file: outputs/results.sarif
