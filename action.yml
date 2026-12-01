@@ -41,8 +41,8 @@ runs:
         fi
         "${bin}" -path . -token "${OPENSCA_TOKEN:-}" -proj "${OPENSCA_PROJ:-}" -out "${out_list}"
     - name: "Upload artifacts"
-      uses: "actions/upload-artifact@v4"
-      if: ${{ inputs.need-artifact }} == "true"
+      uses: "actions/upload-artifact@v7"
+      if: ${{ inputs.need-artifact == 'true' }}
       with:
         name: "OpenSCA-artifacts"
         path: |
@@ -50,6 +50,6 @@ runs:
           outputs/
         if-no-files-found: warn
     - name: "Upload results to repository"
-      uses: "github/codeql-action/upload-sarif@v3"
+      uses: "github/codeql-action/upload-sarif@v4"
       with:
         sarif_file: outputs/results.sarif
