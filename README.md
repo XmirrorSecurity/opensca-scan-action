@@ -32,6 +32,10 @@ jobs:
   opensca-scan:
     runs-on: ubuntu-latest
     name: OpenSCA Scan
+    permissions:
+      contents: read
+      actions: read
+      security-events: write
     steps:
       - name: Checkout your code
         uses: actions/checkout@v4
@@ -58,11 +62,14 @@ You can also view the full result in [OpenSCA SaaS](https://opensca.xmirror.cn/c
 | token | ✔ | OpenSCA auth token. [Get from here](https://opensca.xmirror.cn/console/auth-token) |
 | proj | ✖ | The OpenSCA SaaS projectID to bind to |  |
 | out | ✖ | Report to upload to repository. Use ',' to separate, only reports in the 'outputs' directory will be uploaded. |
-| need-artifact | ✖ | Whether to upload the log and reports to your workflow runs. Default: "false" |
+| need-artifact | ✖ | Whether to upload the log and reports to your workflow runs. Default: "false". The value is compared as the string `true`. |
+| version | ✖ | OpenSCA-cli release to install, for example `v3.0.12`. Default: `v3.0.12`. Set to `latest` to install the newest GitHub release instead of the pinned default. |
 
-> How to get the token? [See here]()
-> 
-> How to get the projectID? [See here]()
+> How to get the token? [OpenSCA console auth token](https://opensca.xmirror.cn/console/auth-token)
+>
+> How to get the projectID? Open the project in the [OpenSCA console](https://opensca.xmirror.cn/console).
+
+The action downloads that release from [XmirrorSecurity/OpenSCA-cli](https://github.com/XmirrorSecurity/OpenSCA-cli/releases) for the runner OS and architecture (`linux`, `darwin`, or `windows`; `amd64`, `arm64`, or `386` where the release publishes it). It checks the `.sha256` file published next to the asset, or the `.md5` file on older releases. It does not pipe an install script into a shell.
 
 # Scenarios
 
@@ -105,9 +112,16 @@ If you have any questions, please free to create an issue.
 
 ## Permission denied
 
-If the action run failed with permission denied error, you may need to check the permission of the action.
+The SARIF upload uses `github/codeql-action/upload-sarif` and needs the job token to write code scanning results. Grant at least:
 
-Go to `Settings` -> `Actions` -> `General`, in the `Workflow permissions` section, check "Read and write permissions", then click "Save".
+```yaml
+permissions:
+  contents: read
+  actions: read
+  security-events: write
+```
+
+`actions: read` matters on private repositories. If the repository still uses the legacy workflow permission setting, `Settings` -> `Actions` -> `General` -> `Workflow permissions` must allow the token to write, then click "Save". Code scanning also has to be enabled for the repository.
 
 ## Where does the artifact go?
 
